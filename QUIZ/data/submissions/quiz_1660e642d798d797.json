@@ -1,0 +1,29 @@
+[
+    {
+        "id": "0e884a87c1dec4fc",
+        "quiz_id": "1660e642d798d797",
+        "name": "Ari Putra Frederick Leluly",
+        "nim": "202331280",
+        "answers": {
+            "q_1775893899211_lh6s2b": {
+                "answer": 1,
+                "correct": false,
+                "earned": 0,
+                "points": 10
+            },
+            "q_1775893928556_fwll94": {
+                "answer": 2,
+                "correct": false,
+                "earned": 0,
+                "points": 20
+            }
+        },
+        "score": 0,
+        "total": 30,
+        "percentage": 0,
+        "passed": false,
+        "time_taken": 12,
+        "submitted_at": "2026-04-11T07:56:36+00:00",
+        "ip": "::1"
+    }
+]

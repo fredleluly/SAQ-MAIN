@@ -1,0 +1,63 @@
+[
+    {
+        "id": "82ec79e3a1904d84",
+        "quiz_id": "edce809c712e2989",
+        "name": "Ari Putra Frederick Leluly",
+        "nim": "202331280",
+        "answers": {
+            "q_1775894590184_d73v1h": {
+                "answer": 0,
+                "correct": true,
+                "earned": 1,
+                "points": 1
+            },
+            "q_1775894590184_r72o7f": {
+                "answer": [
+                    0,
+                    1,
+                    3
+                ],
+                "correct": true,
+                "earned": 2,
+                "points": 2
+            },
+            "q_1775894590185_lroksb": {
+                "answer": "false",
+                "correct": false,
+                "earned": 0,
+                "points": 1
+            },
+            "q_1775894590185_h0cs0r": {
+                "answer": "gak tau",
+                "correct": false,
+                "earned": 0,
+                "points": 1
+            },
+            "q_1775894590185_8wxb14": {
+                "answer": "gak tau",
+                "correct": false,
+                "earned": 0,
+                "points": 2
+            },
+            "q_1775894590185_nnx9b0": {
+                "answer": 2,
+                "correct": false,
+                "earned": 0,
+                "points": 1
+            },
+            "q_1775894590185_31trng": {
+                "answer": "5",
+                "correct": true,
+                "earned": 1,
+                "points": 1
+            }
+        },
+        "score": 4,
+        "total": 9,
+        "percentage": 44.4,
+        "passed": true,
+        "time_taken": 31,
+        "submitted_at": "2026-04-11T08:04:57+00:00",
+        "ip": "::1"
+    }
+]
