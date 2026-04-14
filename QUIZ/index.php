@@ -76,7 +76,6 @@
   <!-- Filter + Search -->
   <div class="flex flex-col sm:flex-row gap-3 mb-5">
     <div class="relative flex-1">
-      <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
       <input type="text" x-model="search" placeholder="Cari quiz..."
              class="q-input pl-9 dark:bg-gray-800 dark:border-gray-700 dark:text-white">
     </div>
@@ -197,7 +196,7 @@
 
           <!-- Take link (for students) -->
           <div x-show="q.status === 'open'" class="mt-3 pt-3 border-t border-gray-100 dark:border-gray-700">
-            <a :href="'take.php?id=' + q.id" target="_blank"
+            <a :href="'take.php?id=' + q.id"
                class="w-full flex items-center justify-center gap-2 py-2 bg-green-50 dark:bg-green-900/20 text-green-700 dark:text-green-400 text-xs font-semibold border border-green-200 dark:border-green-800 rounded-lg hover:bg-green-100 transition-all">
               <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg>
               Buka Link Mahasiswa

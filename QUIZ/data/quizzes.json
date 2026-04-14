@@ -1,15 +1,5 @@
 [
     {
-        "id": "1660e642d798d797",
-        "title": "Tegangan Listrik",
-        "description": "",
-        "status": "locked",
-        "question_count": 2,
-        "time_limit": 1,
-        "created_at": "2026-04-11T07:53:09+00:00",
-        "updated_at": "2026-04-11T07:57:25+00:00"
-    },
-    {
         "id": "edce809c712e2989",
         "title": "percobaan2",
         "description": "tester",
@@ -17,6 +7,16 @@
         "question_count": 7,
         "time_limit": 2,
         "created_at": "2026-04-11T08:04:09+00:00",
-        "updated_at": "2026-04-11T08:04:09+00:00"
+        "updated_at": "2026-04-14T11:28:40+00:00"
+    },
+    {
+        "id": "49be3547db8a0a8b",
+        "title": "Algoritma",
+        "description": "",
+        "status": "open",
+        "question_count": 0,
+        "time_limit": 0,
+        "created_at": "2026-04-14T10:33:03+00:00",
+        "updated_at": "2026-04-14T10:33:03+00:00"
     }
 ]

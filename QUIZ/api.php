@@ -24,6 +24,7 @@ try {
     switch ($action) {
         // Quiz CRUD
         case 'list_quizzes':   echo json_encode(listQuizzes());   break;
+        case 'list_open_quizzes': echo json_encode(listOpenQuizzes()); break;
         case 'get_quiz':       echo json_encode(getQuiz());       break;
         case 'save_quiz':      requirePost(); echo json_encode(saveQuiz());   break;
         case 'delete_quiz':    requirePost(); echo json_encode(deleteQuiz()); break;
@@ -80,6 +81,81 @@ function quizFilePath(string $id): string {
     return DATA_DIR . 'quiz_' . preg_replace('/[^a-f0-9]/', '', $id) . '.json';
 }
 
+// ── Leaderboard / ranking ─────────────────────────────────────────────────────
+/** Higher rank = better. Returns -1 if $a should appear above $b, 1 if below, 0 if tie. */
+function compareSubmissionsLeaderboard(array $a, array $b): int {
+    $pa = (float)($a['percentage'] ?? 0);
+    $pb = (float)($b['percentage'] ?? 0);
+    if ($pa != $pb) {
+        return $pa > $pb ? -1 : 1;
+    }
+    $sa = (int)($a['score'] ?? 0);
+    $sb = (int)($b['score'] ?? 0);
+    if ($sa != $sb) {
+        return $sa > $sb ? -1 : 1;
+    }
+    $ta = (int)($a['time_taken'] ?? 999999999);
+    $tb = (int)($b['time_taken'] ?? 999999999);
+    if ($ta != $tb) {
+        return $ta < $tb ? -1 : 1;
+    }
+    $da = $a['submitted_at'] ?? '';
+    $db = $b['submitted_at'] ?? '';
+    if ($da !== $db) {
+        return strcmp($da, $db) < 0 ? -1 : 1;
+    }
+    return strcmp($a['id'] ?? '', $b['id'] ?? '');
+}
+
+function submissionsPerformanceTie(array $a, array $b): bool {
+    return compareSubmissionsLeaderboard($a, $b) === 0;
+}
+
+/**
+ * @return array{0: array, 1: array<string,int>} [ sorted best-first, rankById ]
+ */
+function sortSubmissionsAndAssignRanks(array $subs): array {
+    $list = array_values($subs);
+    usort($list, function ($a, $b) {
+        return compareSubmissionsLeaderboard($a, $b);
+    });
+    $n = count($list);
+    $rankById = [];
+    $displayRank = 1;
+    for ($i = 0; $i < $n; $i++) {
+        if ($i === 0) {
+            $displayRank = 1;
+        } elseif (!submissionsPerformanceTie($list[$i], $list[$i - 1])) {
+            $displayRank = $i + 1;
+        }
+        $rankById[$list[$i]['id']] = $displayRank;
+    }
+    return [$list, $rankById];
+}
+
+/**
+ * @return array{leaderboard: array<int,array>, rankById: array<string,int>}
+ */
+function buildLeaderboardPayload(array $subs, int $topN = 15): array {
+    [$sorted, $rankById] = sortSubmissionsAndAssignRanks($subs);
+    $leaderboard = [];
+    $cap = min($topN, count($sorted));
+    for ($i = 0; $i < $cap; $i++) {
+        $s = $sorted[$i];
+        $leaderboard[] = [
+            'rank'       => $rankById[$s['id']] ?? ($i + 1),
+            'name'       => $s['name'] ?? '',
+            'nim'        => $s['nim'] ?? '',
+            'percentage' => (float)($s['percentage'] ?? 0),
+            'score'      => (int)($s['score'] ?? 0),
+            'total'      => (int)($s['total'] ?? 0),
+            'time_taken' => (int)($s['time_taken'] ?? 0),
+            'id'         => $s['id'] ?? '',
+        ];
+    }
+    return ['leaderboard' => $leaderboard, 'rankById' => $rankById];
+}
+
 // ── Quiz Index ────────────────────────────────────────────────────────────────
 function loadIndex(): array {
     return readJson(QUIZZES_INDEX);
@@ -102,6 +178,42 @@ function listQuizzes(): array {
     // Sort by updated_at desc
     usort($index, fn($a, $b) => strcmp($b['updated_at'] ?? '', $a['updated_at'] ?? ''));
     return ['ok' => true, 'quizzes' => $index];
+}
+
+/** Public list: quizzes that are open for students (verified against quiz file). */
+function listOpenQuizzes(): array {
+    $index = loadIndex();
+    $out = [];
+    foreach ($index as $meta) {
+        if (($meta['status'] ?? '') !== 'open') {
+            continue;
+        }
+        $id = $meta['id'] ?? '';
+        if ($id === '') {
+            continue;
+        }
+        $path = quizFilePath($id);
+        if (!file_exists($path)) {
+            continue;
+        }
+        $quiz = readJson($path);
+        if (($quiz['status'] ?? '') !== 'open') {
+            continue;
+        }
+        $subFile = SUBMISSIONS_DIR . 'quiz_' . $id . '.json';
+        $subs = readJson($subFile);
+        $out[] = [
+            'id'               => $id,
+            'title'            => $quiz['title'] ?? $meta['title'] ?? 'Quiz',
+            'description'      => $quiz['description'] ?? $meta['description'] ?? '',
+            'question_count'   => count($quiz['questions'] ?? []),
+            'time_limit'       => (int)($quiz['settings']['timeLimit'] ?? 0),
+            'submission_count' => count($subs),
+            'updated_at'       => $quiz['updated_at'] ?? $meta['updated_at'] ?? '',
+        ];
+    }
+    usort($out, fn($a, $b) => strcmp($b['updated_at'] ?? '', $a['updated_at'] ?? ''));
+    return ['ok' => true, 'quizzes' => $out];
 }
 
 function getQuiz(): array {
@@ -322,6 +434,13 @@ function submitQuiz(): array {
         $response['questions']    = $quiz['questions'];
     }
 
+    // Ranking & leaderboard (after this submission is saved)
+    $allSubs = readJson($subFile);
+    $lb = buildLeaderboardPayload($allSubs, 15);
+    $response['rank']              = $lb['rankById'][$submission['id']] ?? count($allSubs);
+    $response['total_participants'] = count($allSubs);
+    $response['leaderboard']       = $lb['leaderboard'];
+
     return $response;
 }
 
@@ -369,10 +488,13 @@ function listSubmissions(): array {
     $subFile = SUBMISSIONS_DIR . 'quiz_' . $quizId . '.json';
     $subs = readJson($subFile);
 
-    // Strip detailed answers for list view
-    $light = array_map(function($s) {
+    $lb = buildLeaderboardPayload($subs, 15);
+
+    // Strip detailed answers for list view + attach rank
+    $light = array_map(function ($s) use ($lb) {
+        $id = $s['id'] ?? '';
         return [
-            'id'           => $s['id'],
+            'id'           => $id,
             'name'         => $s['name'],
             'nim'          => $s['nim'],
             'score'        => $s['score'],
@@ -381,13 +503,19 @@ function listSubmissions(): array {
             'passed'       => $s['passed'],
             'time_taken'   => $s['time_taken'],
             'submitted_at' => $s['submitted_at'],
+            'rank'         => $lb['rankById'][$id] ?? null,
         ];
     }, $subs);
 
-    // Sort newest first
+    // Sort newest first (UI default)
     usort($light, fn($a, $b) => strcmp($b['submitted_at'], $a['submitted_at']));
 
-    return ['ok' => true, 'submissions' => $light];
+    return [
+        'ok'           => true,
+        'submissions'  => $light,
+        'leaderboard'  => $lb['leaderboard'],
+        'total_count'  => count($subs),
+    ];
 }
 
 function getSubmission(): array {
@@ -402,7 +530,16 @@ function getSubmission(): array {
             // Also attach quiz questions for review
             $quizPath = quizFilePath($quizId);
             $quiz = file_exists($quizPath) ? readJson($quizPath) : [];
-            return ['ok' => true, 'submission' => $s, 'quiz' => $quiz];
+            $lb = buildLeaderboardPayload($subs, 15);
+            $rank = $lb['rankById'][$subId] ?? null;
+            return [
+                'ok'           => true,
+                'submission'   => $s,
+                'quiz'         => $quiz,
+                'rank'         => $rank,
+                'total_count'  => count($subs),
+                'leaderboard'  => $lb['leaderboard'],
+            ];
         }
     }
     return ['ok' => false, 'error' => 'Submission not found'];

@@ -1,0 +1,5 @@
+- Buat Jawaban bisa diexport jadi Excel
+- Penamaan File harus bagus, misal quizz_soal, quizz_jawaban, quizz_peserta dan automasi ID      sebagai foreign key
+
+- Cek SQL Injection di FORM
+- Pembagian IP untuk Admin dan User
